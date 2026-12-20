@@ -366,6 +366,10 @@ $('rec').addEventListener('change', e => runFile(e.target.files[0]));
 $('up').addEventListener('change', e => runFile(e.target.files[0]));
 $('live').addEventListener('click', runLive);
 $('stop').addEventListener('click', stopAll);
+if (!$('flip')) { // older cached page without the button
+  const b = document.createElement('button'); b.id = 'flip'; b.textContent = 'تبديل الكاميرا';
+  b.setAttribute('aria-pressed', 'false'); $('live').after(b);
+}
 $('flip').addEventListener('click', flipCamera);
 $('dl').addEventListener('click', download);
 $('sens').addEventListener('change', rerender);
