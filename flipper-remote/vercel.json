@@ -1,0 +1,1 @@
+{"headers":[{"source":"/(.*)","headers":[{"key":"Permissions-Policy","value":"bluetooth=(self), serial=(self)"},{"key":"X-Content-Type-Options","value":"nosniff"}]}]}
