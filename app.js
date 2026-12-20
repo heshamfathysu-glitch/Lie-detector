@@ -273,7 +273,7 @@ async function runFile(file) {
     const pcm = await decodeFile(file);
     for (let i = 0; i < pcm.length; i += SR) { va.push(pcm.subarray(i, i + SR)); prog(i / pcm.length * 0.3); await new Promise(r => setTimeout(r)); }
   } catch (e) { console.warn(e); status('تعذر قراءة الصوت من هذا الملف. سيُحلَّل الوجه فقط.'); }
-  vid.srcObject = null; vid.src = URL.createObjectURL(file); vid.muted = true;
+  vid.srcObject = null; vid.src = URL.createObjectURL(file); vid.muted = true; mirror();
   const ok = await new Promise(r => { vid.onloadedmetadata = () => r(true); vid.onerror = () => r(false); });
   const dur = vid.duration;
   if (!ok || !Number.isFinite(dur) || dur < 1) { status('تعذر فتح الفيديو.'); return; }
@@ -295,12 +295,30 @@ async function runFile(file) {
   data.dur = Math.min(dur, vid.currentTime || dur); finish();
 }
 
+// Front / back camera
+let facing = 'user', liveStream = null;
+function mirror() { const m = facing === 'user' && vid.srcObject; vid.style.transform = ov.style.transform = m ? 'scaleX(-1)' : ''; }
+async function flipCamera() {
+  facing = facing === 'user' ? 'environment' : 'user';
+  $('flip').setAttribute('aria-pressed', facing === 'environment');
+  if (!liveStream) { status(facing === 'user' ? 'الكاميرا الأمامية مختارة.' : 'الكاميرا الخلفية مختارة.'); return; }
+  try {
+    const nv = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: facing } } })
+      .catch(() => navigator.mediaDevices.getUserMedia({ video: { facingMode: facing } }));
+    const old = liveStream.getVideoTracks()[0];
+    liveStream.removeTrack(old); old.stop(); liveStream.addTrack(nv.getVideoTracks()[0]);
+    vid.srcObject = new MediaStream(liveStream.getTracks()); await vid.play().catch(() => {});
+    mirror();
+  } catch { facing = facing === 'user' ? 'environment' : 'user'; status('تعذر تبديل الكاميرا على هذا الجهاز.'); }
+}
+
 async function runLive() {
   stopAll(); resetLab();
   let stream;
-  try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
+  try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
   catch { status('لم يُسمح بالكاميرا أو الميكروفون. اسمح بهما من إعدادات المتصفح، أو استخدم "تصوير بالجوال".'); return; }
   vid.src = ''; vid.srcObject = stream; vid.muted = true; await vid.play().catch(() => {});
+  liveStream = stream; mirror();
   const ac = new (window.AudioContext || window.webkitAudioContext)(); await ac.resume?.();
   const src = ac.createMediaStreamSource(stream), proc = ac.createScriptProcessor(2048, 1, 1), mute = ac.createGain();
   mute.gain.value = 0; src.connect(proc); proc.connect(mute); mute.connect(ac.destination);
@@ -308,7 +326,7 @@ async function runLive() {
   proc.onaudioprocess = e => va.push(rs.run(e.inputBuffer.getChannelData(0)));
   const t0 = performance.now(); let stop = false;
   data = { face, vf, dur: 0 };
-  running = { stop: () => { stop = true; proc.onaudioprocess = null; stream.getTracks().forEach(t => t.stop()); ac.close(); } };
+  running = { stop: () => { stop = true; proc.onaudioprocess = null; liveStream.getTracks().forEach(t => t.stop()); liveStream = null; ac.close(); } };
   $('stop').disabled = false;
   const B = baseSec();
   const tick = () => {
@@ -348,6 +366,7 @@ $('rec').addEventListener('change', e => runFile(e.target.files[0]));
 $('up').addEventListener('change', e => runFile(e.target.files[0]));
 $('live').addEventListener('click', runLive);
 $('stop').addEventListener('click', stopAll);
+$('flip').addEventListener('click', flipCamera);
 $('dl').addEventListener('click', download);
 $('sens').addEventListener('change', rerender);
 $('base').addEventListener('change', () => { if (!running) rerender(); });
