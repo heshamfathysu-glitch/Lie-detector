@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>كاشف الكذب</title>
+<meta name="claude:search" content="تطبيق ويب يحلل فيديو أو كاميرا مباشرة لشخص يتحدث: يقرأ تعبيرات الوجه (الرمش، اتجاه النظر، ضغط الشفاه، حركة الرأس) وخصائص الصوت (طبقة الصوت، Jitter وShimmer، نقاء الصوت، الرعشة الدقيقة، طيف الترددات) ويقارنها بخط أساس من بداية الفيديو، ثم يعرض مؤشر توتر على خط زمني مثل جهاز البوليغراف. يصور المستخدم فيديو بالجوال أو يرفعه، والتحليل كله يتم داخل المتصفح.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Noto+Kufi+Arabic:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfbf2,#0d1c24);--sea:light-dark(#bfe3ee,#143140);--ink:light-dark(#13242e,#e6efe9);
+--mute:light-dark(#4d5f68,#9fb3ba);--line:light-dark(#a8551b,#d98a4e);--acc:#d6127e;--panel:light-dark(#ffffff,#112630);--rule:light-dark(#d9d6c4,#24414f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Kufi Arabic","Overpass",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.15;margin:0}
+h1{font-size:clamp(30px,5vw,46px)}h2{font-size:22px;margin-bottom:12px}
+header{background:var(--sea);padding:22px 16px 18px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:16px}
+header p{margin:6px 0 0;color:var(--mute);max-width:65ch}
+main{padding-block:20px 40px}
+.top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:16px}
+.gauge{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.big{font:800 64px/1 "Overpass",sans-serif;color:var(--acc)}
+.verdict{font-size:19px;font-weight:600}
+.note{font-size:13px;color:var(--mute)}
+#chart{width:100%;height:clamp(240px,48vw,520px);display:block;direction:ltr}
+.stage{position:relative;background:#000;border-radius:8px;overflow:hidden;aspect-ratio:4/3;max-height:340px;margin-inline:auto}
+.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.stage canvas{pointer-events:none}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:center}
+button,.btn{font:600 16px "Noto Kufi Arabic",sans-serif;min-height:44px;padding:8px 16px;border-radius:8px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer}
+button.pri,.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,.btn:focus-within,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn input{position:absolute;opacity:0;width:1px;height:1px}
+label.f{display:flex;gap:8px;align-items:center;font-size:15px}
+label.f input{font-size:16px;width:5em;min-height:40px;padding:4px 8px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink)}
+#status{font-size:14px;color:var(--mute);margin-top:8px;min-height:1.6em}
+.prog{height:6px;background:var(--rule);border-radius:3px;overflow:hidden;margin-top:6px}.prog i{display:block;height:100%;width:0;background:var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:start;padding:8px 6px;border-bottom:1px solid var(--rule);vertical-align:middle}
+th{font-size:13px;color:var(--mute);font-weight:600}
+.bar{height:10px;border-radius:5px;background:var(--rule);position:relative;min-width:80px}.bar i{position:absolute;inset-block:0;inset-inline-start:0;border-radius:5px;background:var(--line)}
+.bar.hi i{background:var(--acc)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+ol{padding-inline-start:1.3em;margin:0}li{margin-bottom:6px}
+.warn{border-inline-start:4px solid var(--acc);padding:10px 14px;background:var(--panel);border-radius:6px;margin-top:20px}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:10px;background:var(--sea)}
+.lab{margin-top:20px}
+.labgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:10px}
+@media(max-width:860px){.labgrid{grid-template-columns:minmax(0,1fr)}}
+#spec,#pitch{width:100%;height:160px;display:block;border-radius:8px;background:#0d1c24}
+.meters{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:14px}
+.meters div{background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:10px}
+.meters b{display:block;font:800 26px/1.1 "Overpass",sans-serif;color:var(--acc)}
+.meters span{font-size:13px;color:var(--mute)}
+.peaks{list-style:none;padding:0;margin:8px 0 0}.peaks li{padding:6px 0;border-bottom:1px solid var(--rule);font-size:15px}
+select{font:16px "Noto Kufi Arabic",sans-serif;min-height:40px;padding:4px 8px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink)}
+footer{border-top:1px solid var(--rule);padding:18px 0;font-size:13px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div class="wrap">
+<h1>كاشف الكذب: مؤشر التوتر من الوجه والصوت</h1>
+<p>شغّل الكاميرا المباشرة أو صوّر فيديو بالجوال أو ارفع فيديو جاهز. يتعلم البرنامج سلوكه الطبيعي من الثواني الأولى، ثم يرصد كل لحظة يبتعد فيها وجهه أو صوته عن هذا السلوك. كل التحليل يتم داخل جهازك ولا يُرفع الفيديو لأي مكان.</p>
+</div></header>
+<main class="wrap">
+<section class="top">
+ <div class="card">
+  <h2>الخط الزمني للتوتر</h2>
+  <svg id="chart" role="img" aria-label="منحنى مؤشر التوتر عبر زمن الفيديو"></svg>
+  <p class="note" id="chartnote">بيانات تجريبية للعرض. صوّر أو ارفع فيديو لترى نتيجتك.</p>
+  <h3 style="margin-top:14px;font-size:17px">لحظات التوتر وسببها</h3>
+  <ul id="peaks" class="peaks"></ul>
+ </div>
+ <div class="card">
+  <h2>النتيجة</h2>
+  <div class="gauge"><div class="big" id="score">--</div><div><div class="verdict" id="verdict">لا يوجد تحليل بعد</div><div class="note" id="sub"></div></div></div>
+  <div class="stage" style="margin-top:14px"><video id="vid" playsinline muted></video><canvas id="ov"></canvas></div>
+  <div class="ctl">
+   <button id="live" class="pri">كاميرا مباشرة</button>
+   <span class="btn" role="button"><input id="rec" type="file" accept="video/*" capture="user" aria-label="تصوير فيديو">تصوير بالجوال</span>
+   <span class="btn" role="button"><input id="up" type="file" accept="video/*,audio/*" aria-label="رفع فيديو أو تسجيل صوتي">رفع ملف</span>
+   <button id="stop" disabled>إيقاف</button>
+  </div>
+  <div class="ctl">
+   <label class="f">خط الأساس (ث)<input id="base" type="number" min="5" max="120" value="15"></label>
+   <label class="f">الحساسية<select id="sens"><option value="1">عادية</option><option value="2">عالية</option><option value="3" selected>عالية جدًا</option></select></label>
+  </div>
+  <div id="status">جاري تحميل نموذج الوجه...</div>
+  <div class="prog"><i id="pg"></i></div>
+ </div>
+</section>
+
+<section class="card lab">
+ <h2>المختبر الصوتي</h2>
+ <p class="note">طيف الترددات من 0 إلى 4000 هرتز، ومنحنى طبقة الصوت لآخر 8 ثوانٍ. الشريط الأزرق هو المدى الطبيعي للمتحدث من خط الأساس، وكل نقطة خارجه تغيّر في الصوت.</p>
+ <div class="labgrid">
+  <div><canvas id="spec" width="640" height="160" aria-label="طيف الترددات"></canvas><div class="note">طيف الترددات (Spectrogram)</div></div>
+  <div><canvas id="pitch" width="640" height="160" aria-label="منحنى طبقة الصوت"></canvas><div class="note">طبقة الصوت (F0) بدقة 10 مللي ثانية</div></div>
+ </div>
+ <div class="meters">
+  <div><b id="m-f0">—</b><span>طبقة الصوت الآن (هرتز)</span></div>
+  <div><b id="m-jitter">—</b><span>Jitter ارتعاش التردد %</span></div>
+  <div><b id="m-shimmer">—</b><span>Shimmer ارتعاش الشدة %</span></div>
+  <div><b id="m-hnr">—</b><span>HNR نقاء الصوت dB</span></div>
+  <div><b id="m-tremor">—</b><span>رعشة 8-12 هرتز %</span></div>
+  <div><b id="m-cent">—</b><span>المركز الطيفي (هرتز)</span></div>
+ </div>
+</section>
+
+<section class="grid2">
+ <div class="card">
+  <h2>الصوت: ما الذي تغيّر</h2>
+  <table class="stack"><thead><tr><th>المؤشر</th><th>الطبيعي</th><th>أثناء الأسئلة</th><th>حجم التغير</th></tr></thead><tbody id="featV"></tbody></table>
+ </div>
+ <div class="card">
+  <h2>الوجه: ما الذي تغيّر</h2>
+  <table class="stack"><thead><tr><th>المؤشر</th><th>الطبيعي</th><th>أثناء الأسئلة</th><th>حجم التغير</th></tr></thead><tbody id="featF"></tbody></table>
+  <p class="note">حجم التغير بعدد الانحرافات المعيارية (σ) عن خط الأساس. الأحمر تغير كبير.</p>
+  <button id="dl" disabled style="margin-top:10px">تحميل التقرير CSV</button>
+ </div>
+</section>
+
+<section class="grid2">
+ <div class="card">
+  <h2>طريقة الاستخدام الصحيحة</h2>
+  <ol>
+   <li>ثبّت الجوال أمام الوجه، بإضاءة جيدة، في مكان هادئ. الضوضاء تؤثر على قراءة الصوت.</li>
+   <li>في أول 15 ثانية اسأل أسئلة عادية معروفة الإجابة (الاسم، المدينة، ماذا أكل اليوم). هذا هو خط الأساس.</li>
+   <li>بعدها اسأل الأسئلة المهمة، واترك ثانيتين صمت بعد كل سؤال.</li>
+   <li>انظر إلى لحظات التوتر وسببها، ثم اسأل عن هذه النقطة بتفصيل أكثر.</li>
+  </ol>
+ </div>
+ <div class="card">
+  <h2>كيف يعمل التحليل الصوتي</h2>
+  <p class="note" style="font-size:15px">يُحوَّل الصوت إلى 16 ألف عينة في الثانية ويُحلَّل كل 10 مللي ثانية: طبقة الصوت بخوارزمية YIN، وارتعاش التردد والشدة بين كل إطار والذي يليه، ونقاء الصوت، والرعشة الدقيقة في نطاق 8 إلى 12 هرتز، وتوزيع الطاقة على الترددات. الحساسية "عالية جدًا" تلتقط أصغر التغيرات، لكنها تلتقط أيضًا تغيرات عادية، فقارن دائمًا بخط الأساس.</p>
+ </div>
+</section>
+
+<div class="warn"><strong>تنبيه علمي مهم.</strong> لا توجد تقنية، ولا حتى جهاز البوليغراف، تكشف الكذب بدقة عالية. الدراسات تُظهر أن قراءة الوجه والصوت تصيب في حوالي 54% إلى 60% من الحالات فقط، ومحللات "إجهاد الصوت" التجارية لم تتفوق على الصدفة في الاختبارات المستقلة. هذا البرنامج يقيس <em>التوتر والتغير</em> عن السلوك الطبيعي، والتوتر قد يكون خوفًا أو خجلًا أو إرهاقًا وليس كذبًا. لا تتخذ قرارًا بحق أي شخص بناءً على هذه النتيجة وحدها.</div>
+</main>
+<footer><div class="wrap">يعمل بنموذج MediaPipe Face Landmarker (52 تعبيرًا للوجه) وتحليل صوتي داخل المتصفح.</div></footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
