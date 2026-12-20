@@ -32,11 +32,11 @@ main{padding-block:20px 40px}
 .stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .stage canvas{pointer-events:none}
 .ctl{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:center}
-button,.btn{font:600 16px "Noto Kufi Arabic",sans-serif;min-height:44px;padding:8px 16px;border-radius:8px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer}
+button,.btn{font:600 16px "Noto Kufi Arabic",sans-serif;min-height:44px;padding:8px 16px;border-radius:8px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer;position:relative}
 button.pri,.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 button:disabled{opacity:.45;cursor:default}
 button:focus-visible,.btn:focus-within,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.btn input{position:absolute;opacity:0;width:1px;height:1px}
+.btn input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 label.f{display:flex;gap:8px;align-items:center;font-size:15px}
 label.f input{font-size:16px;width:5em;min-height:40px;padding:4px 8px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink)}
 #status{font-size:14px;color:var(--mute);margin-top:8px;min-height:1.6em}
@@ -87,8 +87,8 @@ footer{border-top:1px solid var(--rule);padding:18px 0;font-size:13px;color:var(
   <div class="stage" style="margin-top:14px"><video id="vid" playsinline muted></video><canvas id="ov"></canvas></div>
   <div class="ctl">
    <button id="live" class="pri">كاميرا مباشرة</button>
-   <span class="btn" role="button"><input id="rec" type="file" accept="video/*" capture="user" aria-label="تصوير فيديو">تصوير بالجوال</span>
-   <span class="btn" role="button"><input id="up" type="file" accept="video/*,audio/*" aria-label="رفع فيديو أو تسجيل صوتي">رفع ملف</span>
+   <label class="btn"><input id="rec" type="file" accept="video/*" capture="user" aria-label="تصوير فيديو">تصوير بالجوال</label>
+   <label class="btn"><input id="up" type="file" accept="video/*,audio/*" aria-label="رفع فيديو أو تسجيل صوتي">رفع ملف</label>
    <button id="stop" disabled>إيقاف</button>
   </div>
   <div class="ctl">
