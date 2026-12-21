@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#121212">
+<title>Flipper Remote — تحكم بالـ Flipper Zero</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Connect screen -->
+<section id="connect" class="screen active">
+  <div class="hero">
+    <img src="icon.svg" alt="" class="logo">
+    <h1>Flipper Remote</h1>
+    <p class="sub">واجهة جوال للتحكم في Flipper Zero عبر البلوتوث، باستخدام بروتوكول RPC الرسمي.</p>
+  </div>
+  <div class="stack">
+    <button id="btnBle" class="primary big">الاتصال عبر البلوتوث</button>
+    <button id="btnUsb" class="secondary big">الاتصال عبر كابل USB</button>
+    <button id="btnDemo" class="ghost big">تجربة بدون جهاز (وضع العرض)</button>
+  </div>
+  <div id="support" class="note"></div>
+  <details class="note">
+    <summary>قبل الاتصال أول مرة</summary>
+    <ol>
+      <li>على الـ Flipper: <b>Settings ← Bluetooth</b> وتأكد أنه <b>ON</b>.</li>
+      <li>أغلق تطبيق Flipper الرسمي على الجوال إن كان متصلاً، فالجهاز يقبل اتصالاً واحداً.</li>
+      <li>اضغط «الاتصال عبر البلوتوث» واختر جهازك. سيظهر رمز PIN على شاشة الـ Flipper، اكتبه في الجوال.</li>
+      <li>على أندرويد استخدم Chrome. على iPhone لا يدعم Safari البلوتوث من الويب، استخدم متصفح <b>Bluefy</b>.</li>
+    </ol>
+  </details>
+</section>
+
+<!-- Main app -->
+<section id="main" class="screen">
+  <header class="top">
+    <div class="dev">
+      <span class="dot" id="dot"></span>
+      <span id="devName">Flipper</span>
+      <span id="battery" class="pill"></span>
+    </div>
+    <button id="btnDisconnect" class="icon" title="قطع الاتصال" aria-label="قطع الاتصال">⏏</button>
+  </header>
+
+  <!-- Remote screen -->
+  <div class="tab active" id="tab-screen">
+    <div class="lcd-wrap">
+      <canvas id="lcd" width="128" height="64" aria-label="شاشة الجهاز"></canvas>
+      <div class="lcd-off" id="lcdOff">اضغط «تشغيل الشاشة» لعرض شاشة الجهاز هنا</div>
+    </div>
+    <div class="row center">
+      <button id="btnStream" class="secondary">تشغيل الشاشة</button>
+      <button id="btnShot" class="ghost">حفظ لقطة</button>
+    </div>
+    <div class="pad" dir="ltr">
+      <button class="k up" data-key="UP" aria-label="أعلى">▲</button>
+      <button class="k left" data-key="LEFT" aria-label="يسار">◀</button>
+      <button class="k ok" data-key="OK" aria-label="موافق">OK</button>
+      <button class="k right" data-key="RIGHT" aria-label="يمين">▶</button>
+      <button class="k down" data-key="DOWN" aria-label="أسفل">▼</button>
+      <button class="k back" data-key="BACK" aria-label="رجوع">↩</button>
+    </div>
+    <p class="hint">ضغطة قصيرة = Short، الاستمرار بالضغط = Long ثم تكرار، تماماً مثل أزرار الجهاز.</p>
+  </div>
+
+  <!-- Files -->
+  <div class="tab" id="tab-files">
+    <div class="storage" id="storageBar"></div>
+    <div class="crumbs" id="crumbs"></div>
+    <div class="row toolbar">
+      <button id="btnUp" class="ghost small">⬆ للأعلى</button>
+      <button id="btnRefresh" class="ghost small">تحديث</button>
+      <button id="btnMkdir" class="ghost small">مجلد جديد</button>
+      <label class="ghost small btn">رفع ملف<input type="file" id="upload" hidden multiple></label>
+    </div>
+    <ul class="list" id="fileList"></ul>
+  </div>
+
+  <!-- Apps -->
+  <div class="tab" id="tab-apps">
+    <h2>فتح تطبيق على الجهاز</h2>
+    <p class="hint">يفتح التطبيق على الـ Flipper، ثم تتحكم فيه من تبويب «الشاشة».</p>
+    <div class="grid" id="appGrid"></div>
+    <h2>تشغيل ملف محفوظ</h2>
+    <p class="hint">اختر ملفاً من مجلداته (أوامر ريموت IR، ملفات Sub-GHz، NFC، RFID، iButton) لتشغيله من الجوال.</p>
+    <div class="grid" id="quickDirs"></div>
+  </div>
+
+  <!-- Device -->
+  <div class="tab" id="tab-device">
+    <div class="cards" id="cards"></div>
+    <div class="grid actions">
+      <button id="btnAlert" class="secondary">🔔 أين جهازي؟</button>
+      <button id="btnTime" class="secondary">🕒 مزامنة الوقت</button>
+      <button id="btnUnlock" class="secondary">🔓 فتح القفل</button>
+      <button id="btnExitApp" class="secondary">✖ إغلاق التطبيق المفتوح</button>
+      <button id="btnReboot" class="danger">↻ إعادة تشغيل</button>
+      <button id="btnInfoRefresh" class="ghost">تحديث المعلومات</button>
+    </div>
+    <details class="note"><summary>كل معلومات الجهاز</summary><table id="infoTable"></table></details>
+  </div>
+
+  <nav class="bottom">
+    <button data-tab="screen" class="active"><span>🖥</span>الشاشة</button>
+    <button data-tab="files"><span>📁</span>الملفات</button>
+    <button data-tab="apps"><span>🧩</span>التطبيقات</button>
+    <button data-tab="device"><span>⚙</span>الجهاز</button>
+  </nav>
+</section>
+
+<!-- Bottom sheet -->
+<div class="sheet-bg" id="sheetBg" hidden></div>
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true">
+  <div class="sheet-head"><b id="sheetTitle"></b><button class="icon" id="sheetClose" aria-label="إغلاق">✕</button></div>
+  <div id="sheetBody"></div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
