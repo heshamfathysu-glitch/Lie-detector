@@ -324,7 +324,7 @@ async function viewFile(path, name) {
 }
 async function openIn(app, args) {
   try {
-    if (await fz.appLocked()) throw new Error('تطبيق آخر مفتوح على الجهاز. أغلقه أولاً من تبويب «الجهاز».');
+    if (await fz.appLocked()) throw new Error('تطبيق آخر مفتوح على الجهاز. أغلقه أولاً من «أدوات إضافية» في الرئيسية.');
     await fz.appStart(app, args); closeSheet(); toast('تم الفتح على الجهاز');
     return true;
   } catch (e) { fail(e); return false; }
