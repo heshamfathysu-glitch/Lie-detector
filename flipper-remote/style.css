@@ -85,7 +85,7 @@ h2 { font-size: 1.05rem; margin: 22px 0 6px; }
 .actions { margin-top: 14px; }
 .actions button { min-height: 56px; flex-direction: row; }
 
-.cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 12px; }
 .card small { color: var(--muted); display: block; margin-bottom: 4px; }
 .card b { font-size: 1.15rem; unicode-bidi: plaintext; display: block; }
@@ -117,3 +117,32 @@ input[type=text] { width: 100%; font: inherit; padding: 12px; border-radius: 10p
 #toast.err { border-color: var(--danger); }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } button:active { transform: none !important; } }
+
+/* v2: simpler home, WiFi devboard, guide */
+nav.bottom { grid-template-columns: repeat(5, 1fr); }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.tiles button { flex-direction: column; align-items: flex-start; text-align: start; gap: 4px; min-height: 112px; padding: 14px; background: var(--card); }
+.tiles button span { font-size: 1.8rem; }
+.tiles button b { font-size: 1rem; }
+.tiles button small { color: var(--muted); font-size: .8rem; line-height: 1.4; }
+.more { margin-top: 16px; }
+.more .grid { margin-bottom: 10px; }
+.center-text { text-align: center; }
+.intro p { margin: 6px 0 0; }
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; }
+.switch-row small { display: block; color: var(--muted); font-size: .82rem; margin-top: 2px; }
+.switch { min-width: 84px; border-radius: 999px; }
+.switch[aria-checked="true"] { background: var(--ok); color: #04210f; border-color: var(--ok); font-weight: 700; }
+.list .tag { font-size: .72rem; background: var(--accent); color: var(--accent-ink); border-radius: 6px; padding: 1px 6px; }
+#guide .top b { font-size: 1.05rem; }
+.guide { padding-bottom: 40px; }
+.guide details { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); margin-bottom: 10px; overflow: hidden; }
+.guide summary { cursor: pointer; padding: 14px; font-weight: 700; list-style: none; display: flex; gap: 10px; align-items: center; min-height: 52px; }
+.guide summary::-webkit-details-marker { display: none; }
+.guide summary::after { content: '‹'; margin-inline-start: auto; transition: transform .2s; color: var(--muted); }
+.guide details[open] summary::after { transform: rotate(-90deg); }
+.guide .body { padding: 0 16px 14px; line-height: 1.85; color: #ddd; }
+.guide .body ol, .guide .body ul { padding-inline-start: 20px; margin: 6px 0; }
+.guide .tip { background: #2a1a0a; border: 1px solid #4a2c10; border-radius: 10px; padding: 8px 12px; margin: 8px 0; color: #ffcf9e; }
+.guide .try { margin-top: 8px; }
+.guide .lead { color: var(--muted); line-height: 1.7; margin: 4px 0 14px; }

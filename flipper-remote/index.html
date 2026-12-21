@@ -16,23 +16,24 @@
   <div class="hero">
     <img src="icon.svg" alt="" class="logo">
     <h1>Flipper Remote</h1>
-    <p class="sub">واجهة جوال للتحكم في Flipper Zero عبر البلوتوث، باستخدام بروتوكول RPC الرسمي.</p>
+    <p class="sub">تحكّم في Flipper Zero من جوالك، وتعلّم كيف يعمل خطوة بخطوة.</p>
   </div>
   <div class="stack">
-    <button id="btnBle" class="primary big">الاتصال عبر البلوتوث</button>
-    <button id="btnUsb" class="secondary big">الاتصال عبر كابل USB</button>
-    <button id="btnDemo" class="ghost big">تجربة بدون جهاز (وضع العرض)</button>
+    <button id="btnBle" class="primary big">📶 الاتصال بالجهاز (بلوتوث)</button>
+    <button id="btnGuide0" class="secondary big">📘 دليل التدريب: ابدأ من هنا</button>
+    <button id="btnDemo" class="ghost big">🎮 تجربة بدون جهاز</button>
+    <button id="btnUsb" class="ghost">🔌 الاتصال بالكابل (كمبيوتر)</button>
   </div>
   <div id="support" class="note"></div>
-  <details class="note">
-    <summary>قبل الاتصال أول مرة</summary>
-    <ol>
-      <li>على الـ Flipper: <b>Settings ← Bluetooth</b> وتأكد أنه <b>ON</b>.</li>
-      <li>أغلق تطبيق Flipper الرسمي على الجوال إن كان متصلاً، فالجهاز يقبل اتصالاً واحداً.</li>
-      <li>اضغط «الاتصال عبر البلوتوث» واختر جهازك. سيظهر رمز PIN على شاشة الـ Flipper، اكتبه في الجوال.</li>
-      <li>على أندرويد استخدم Chrome. على iPhone لا يدعم Safari البلوتوث من الويب، استخدم متصفح <b>Bluefy</b>.</li>
-    </ol>
-  </details>
+</section>
+
+<!-- Guide (works with or without a device) -->
+<section id="guide" class="screen">
+  <header class="top">
+    <b>📘 دليل التدريب</b>
+    <button id="btnGuideBack" class="icon" aria-label="رجوع">✕</button>
+  </header>
+  <div class="tab active guide" id="guideBody"></div>
 </section>
 
 <!-- Main app -->
@@ -46,15 +47,36 @@
     <button id="btnDisconnect" class="icon" title="قطع الاتصال" aria-label="قطع الاتصال">⏏</button>
   </header>
 
+  <!-- Home -->
+  <div class="tab active" id="tab-home">
+    <div class="cards" id="cards"></div>
+    <div class="tiles">
+      <button data-go="screen"><span>🕹</span><b>التحكم بالجهاز</b><small>شاشته وأزراره على جوالك</small></button>
+      <button data-go="ir"><span>📺</span><b>ريموت التلفاز</b><small>أزرار ملفات IR المحفوظة</small></button>
+      <button data-go="files"><span>📁</span><b>ملفاتي</b><small>رفع وتنزيل وتشغيل</small></button>
+      <button data-go="wifi"><span>📡</span><b>لوحة الوايفاي</b><small>تشغيلها وفتح تطبيقاتها</small></button>
+      <button id="btnAlert"><span>🔔</span><b>أين جهازي؟</b><small>يصدر صوتاً وضوءاً</small></button>
+      <button data-go="guide"><span>📘</span><b>دليل التدريب</b><small>شرح كل جزء بالعربية</small></button>
+    </div>
+    <details class="note more">
+      <summary>أدوات إضافية</summary>
+      <p class="hint">فتح تطبيق على الجهاز ثم التحكم به من «التحكم بالجهاز»:</p>
+      <div class="grid" id="appGrid"></div>
+      <div class="grid actions">
+        <button id="btnTime" class="secondary">🕒 مزامنة الوقت</button>
+        <button id="btnUnlock" class="secondary">🔓 فتح القفل</button>
+        <button id="btnExitApp" class="secondary">✖ إغلاق التطبيق المفتوح</button>
+        <button id="btnReboot" class="danger">↻ إعادة تشغيل</button>
+      </div>
+      <details><summary>كل معلومات الجهاز</summary><table id="infoTable"></table></details>
+    </details>
+  </div>
+
   <!-- Remote screen -->
-  <div class="tab active" id="tab-screen">
+  <div class="tab" id="tab-screen">
     <div class="lcd-wrap">
       <canvas id="lcd" width="128" height="64" aria-label="شاشة الجهاز"></canvas>
-      <div class="lcd-off" id="lcdOff">اضغط «تشغيل الشاشة» لعرض شاشة الجهاز هنا</div>
-    </div>
-    <div class="row center">
-      <button id="btnStream" class="secondary">تشغيل الشاشة</button>
-      <button id="btnShot" class="ghost">حفظ لقطة</button>
+      <div class="lcd-off" id="lcdOff">جارٍ تشغيل الشاشة…</div>
     </div>
     <div class="pad" dir="ltr">
       <button class="k up" data-key="UP" aria-label="أعلى">▲</button>
@@ -64,7 +86,11 @@
       <button class="k down" data-key="DOWN" aria-label="أسفل">▼</button>
       <button class="k back" data-key="BACK" aria-label="رجوع">↩</button>
     </div>
-    <p class="hint">ضغطة قصيرة = Short، الاستمرار بالضغط = Long ثم تكرار، تماماً مثل أزرار الجهاز.</p>
+    <p class="hint center-text">اضغط مرة للضغطة العادية، واستمر بالضغط للضغطة الطويلة.</p>
+    <div class="row center">
+      <button id="btnStream" class="ghost small">إيقاف الشاشة</button>
+      <button id="btnShot" class="ghost small">📷 حفظ لقطة</button>
+    </div>
   </div>
 
   <!-- Files -->
@@ -72,43 +98,38 @@
     <div class="storage" id="storageBar"></div>
     <div class="crumbs" id="crumbs"></div>
     <div class="row toolbar">
-      <button id="btnUp" class="ghost small">⬆ للأعلى</button>
-      <button id="btnRefresh" class="ghost small">تحديث</button>
-      <button id="btnMkdir" class="ghost small">مجلد جديد</button>
-      <label class="ghost small btn">رفع ملف<input type="file" id="upload" hidden multiple></label>
+      <button id="btnUp" class="secondary small">⬆ رجوع للمجلد السابق</button>
+      <label class="primary small btn">⬆ رفع ملف<input type="file" id="upload" hidden multiple></label>
+      <button id="btnMkdir" class="ghost small">+ مجلد</button>
+      <button id="btnRefresh" class="ghost small" aria-label="تحديث">⟳</button>
     </div>
     <ul class="list" id="fileList"></ul>
   </div>
 
-  <!-- Apps -->
-  <div class="tab" id="tab-apps">
-    <h2>فتح تطبيق على الجهاز</h2>
-    <p class="hint">يفتح التطبيق على الـ Flipper، ثم تتحكم فيه من تبويب «الشاشة».</p>
-    <div class="grid" id="appGrid"></div>
-    <h2>تشغيل ملف محفوظ</h2>
-    <p class="hint">اختر ملفاً من مجلداته (أوامر ريموت IR، ملفات Sub-GHz، NFC، RFID، iButton) لتشغيله من الجوال.</p>
-    <div class="grid" id="quickDirs"></div>
-  </div>
-
-  <!-- Device -->
-  <div class="tab" id="tab-device">
-    <div class="cards" id="cards"></div>
-    <div class="grid actions">
-      <button id="btnAlert" class="secondary">🔔 أين جهازي؟</button>
-      <button id="btnTime" class="secondary">🕒 مزامنة الوقت</button>
-      <button id="btnUnlock" class="secondary">🔓 فتح القفل</button>
-      <button id="btnExitApp" class="secondary">✖ إغلاق التطبيق المفتوح</button>
-      <button id="btnReboot" class="danger">↻ إعادة تشغيل</button>
-      <button id="btnInfoRefresh" class="ghost">تحديث المعلومات</button>
+  <!-- WiFi devboard -->
+  <div class="tab" id="tab-wifi">
+    <div class="note intro">
+      <b>📡 لوحة الوايفاي (WiFi Devboard)</b>
+      <p>لوحة صغيرة فيها معالج <span dir="ltr">ESP32-S2</span> تُركَّب على منافذ GPIO أعلى الـ Flipper. الجوال يتحكم بها عن طريق الـ Flipper: تشغّل تطبيقها على الجهاز، ثم تستخدمه من «التحكم بالجهاز».</p>
     </div>
-    <details class="note"><summary>كل معلومات الجهاز</summary><table id="infoTable"></table></details>
+    <h2>1. الكهرباء للّوحة</h2>
+    <div class="switch-row">
+      <div><b>كهرباء 5V على المنفذ</b><small id="otgHint">تحتاجها اللوحة إن لم تكن موصولة بكابل USB.</small></div>
+      <button id="btnOtg" class="switch" role="switch" aria-checked="false" aria-label="كهرباء 5V">إيقاف</button>
+    </div>
+    <h2>2. تطبيقات اللوحة على جهازك</h2>
+    <p class="hint">التطبيقات الموجودة في مجلد <span dir="ltr">/ext/apps/GPIO</span>. اختر واحداً ليفتح على الـ Flipper.</p>
+    <ul class="list" id="wifiApps"></ul>
+    <h2>3. تعلّم أكثر</h2>
+    <button class="secondary big" data-go="guide" data-section="wifi">📘 شرح لوحة الوايفاي بالتفصيل</button>
   </div>
 
   <nav class="bottom">
-    <button data-tab="screen" class="active"><span>🖥</span>الشاشة</button>
+    <button data-tab="home" class="active"><span>🏠</span>الرئيسية</button>
+    <button data-tab="screen"><span>🕹</span>التحكم</button>
     <button data-tab="files"><span>📁</span>الملفات</button>
-    <button data-tab="apps"><span>🧩</span>التطبيقات</button>
-    <button data-tab="device"><span>⚙</span>الجهاز</button>
+    <button data-tab="wifi"><span>📡</span>الوايفاي</button>
+    <button data-go="guide"><span>📘</span>الدليل</button>
   </nav>
 </section>
 

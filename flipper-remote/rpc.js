@@ -273,6 +273,10 @@ export class Flipper {
   stopScreen() { return this.request(F.gui_stream_stop, new Uint8Array()); }
   input(key, type) { return this.request(F.gui_input, enc().uint(1, key).uint(2, type).finish()); }
 
+  // ---- GPIO: 5V on pin 1 (powers add-on boards such as the WiFi devboard)
+  async otg() { const [p] = await this.request(F.gpio_get_otg, new Uint8Array()); return !!first(decode(p.content), 1, 0); }
+  setOtg(on) { return this.request(F.gpio_set_otg, enc().uint(1, on ? 1 : 0).finish()); }
+
   // ---- Desktop
   // The device answers OK when locked and ERROR when unlocked.
   async desktopLocked() { try { await this.request(F.desk_locked_req, new Uint8Array(), { timeout: 5000 }); return true; } catch (e) { if (e instanceof RpcError) return false; throw e; } }
