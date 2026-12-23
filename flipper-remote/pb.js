@@ -91,6 +91,7 @@ export const F = {
   app_get_error_req: 63, app_get_error_res: 64,
   app_state: 58,
   gui_stream_start: 20, gui_stream_stop: 21, gui_frame: 22, gui_input: 23,
+  gpio_get_otg: 72, gpio_get_otg_res: 73, gpio_set_otg: 74,
   desk_locked_req: 66, desk_unlock: 67, desk_sub: 68, desk_unsub: 69, desk_status: 70,
 };
 

@@ -41,6 +41,9 @@ export class MockTransport {
       '/ext/infrared/TV_Living_Room.ir': te.encode(IR),
       '/ext/nfc/Demo_Card.nfc': te.encode('Filetype: Flipper NFC device\nVersion: 4\nDevice type: NTAG215\nUID: 04 11 22 33 44 55 66\n'),
       '/ext/badusb/hello.txt': te.encode('REM training script\nDELAY 500\nSTRING Hello from Flipper\nENTER\n'),
+      '/ext/apps': null, '/ext/apps/GPIO': null,
+      '/ext/apps/GPIO/esp_flasher.fap': new Uint8Array(2048), '/ext/apps/GPIO/wifi_scanner.fap': new Uint8Array(4096),
+      '/ext/apps/GPIO/uart_terminal.fap': new Uint8Array(3072),
       '/ext/notes.txt': te.encode('ملف تجريبي داخل وضع العرض.\n'),
     };
   }
@@ -154,6 +157,8 @@ export class MockTransport {
         }
         this.ok(id); this.tick(); return;
       }
+      case F.gpio_get_otg: return this.send(id, F.gpio_get_otg_res, enc().uint(1, this.otg ? 1 : 0).finish());
+      case F.gpio_set_otg: this.otg = !!first(c, 1, 0); return this.ok(id);
       case F.reboot: return;
       default: return this.err(id, 3);
     }

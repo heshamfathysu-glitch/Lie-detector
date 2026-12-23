@@ -1,5 +1,6 @@
 import { BleTransport, SerialTransport, Flipper, KEY, INPUT } from './rpc.js';
 import { MockTransport } from './mock.js';
+import { renderGuide } from './guide.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -72,7 +73,7 @@ async function connect(Transport) {
     $('#dot').classList.remove('off');
     $('#connect').classList.remove('active'); $('#main').classList.add('active');
     toast('تم الاتصال ✓');
-    loadDevice().catch(fail);
+    showTab('home');
     renderApps();
   } catch (e) {
     try { await t.close(); } catch (_) {}
@@ -101,13 +102,34 @@ $('#btnDisconnect').onclick = async () => {
   const f = fz; await f.close(); onDisconnected();
 };
 
-// ---------- tabs
-$$('nav.bottom button').forEach((b) => b.onclick = () => {
-  $$('nav.bottom button').forEach((x) => x.classList.toggle('active', x === b));
-  $$('.tab').forEach((t) => t.classList.toggle('active', t.id === 'tab-' + b.dataset.tab));
-  if (b.dataset.tab === 'files') openDir(cwd);
-  if (b.dataset.tab === 'device') loadDevice().catch(fail);
-});
+// ---------- navigation
+function showTab(name) {
+  $$('nav.bottom button').forEach((x) => x.classList.toggle('active', x.dataset.tab === name));
+  $$('#main .tab').forEach((t) => t.classList.toggle('active', t.id === 'tab-' + name));
+  window.scrollTo(0, 0);
+  if (name === 'files') openDir(cwd);
+  if (name === 'home') loadDevice().catch(fail);
+  if (name === 'wifi') loadWifi().catch(fail);
+  if (name === 'screen' && fz && !streaming) toggleStream();
+}
+function showScreen(id) { $$('.screen').forEach((s) => s.classList.toggle('active', s.id === id)); window.scrollTo(0, 0); }
+function openGuide(section) {
+  renderGuide($('#guideBody'), (target) => {
+    if (!fz) { closeGuide(); return toast('اتصل بالجهاز أو جرّب وضع العرض أولاً'); }
+    closeGuide(); go(target);
+  }, section);
+  showScreen('guide');
+}
+function closeGuide() { showScreen(fz ? 'main' : 'connect'); }
+function go(target, section) {
+  if (target === 'guide') return openGuide(section);
+  if (target === 'ir') { cwd = '/ext/infrared'; return showTab('files'); }
+  showTab(target);
+}
+$$('nav.bottom button[data-tab]').forEach((b) => b.onclick = () => showTab(b.dataset.tab));
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go, b.dataset.section); });
+$('#btnGuide0').onclick = () => openGuide();
+$('#btnGuideBack').onclick = closeGuide;
 
 // ---------- screen mirror
 const lcd = $('#lcd'), g = lcd.getContext('2d');
@@ -128,13 +150,14 @@ function drawFrame(data, orientation) {
   }
   g.putImageData(img, 0, 0);
 }
-$('#btnStream').onclick = async () => {
+async function toggleStream() {
   if (!fz) return;
-  try {
-    if (streaming) { await fz.stopScreen(); streaming = false; $('#btnStream').textContent = 'تشغيل الشاشة'; }
-    else { await fz.startScreen(); streaming = true; $('#btnStream').textContent = 'إيقاف الشاشة'; }
-  } catch (e) { fail(e); }
-};
+  const label = () => ($('#btnStream').textContent = streaming ? 'إيقاف الشاشة' : 'تشغيل الشاشة');
+  streaming = !streaming; label();
+  try { if (streaming) await fz.startScreen(); else await fz.stopScreen(); }
+  catch (e) { streaming = !streaming; label(); fail(e); }
+}
+$('#btnStream').onclick = toggleStream;
 $('#btnShot').onclick = () => {
   if (!lastFrame) return toast('شغّل الشاشة أولاً');
   const c = el('canvas', { width: 512, height: 256 }); const cg = c.getContext('2d');
@@ -301,9 +324,10 @@ async function viewFile(path, name) {
 }
 async function openIn(app, args) {
   try {
-    if (await fz.appLocked()) throw new Error('تطبيق آخر مفتوح على الجهاز. أغلقه أولاً من تبويب «الجهاز».');
+    if (await fz.appLocked()) throw new Error('تطبيق آخر مفتوح على الجهاز. أغلقه أولاً من «أدوات إضافية» في الرئيسية.');
     await fz.appStart(app, args); closeSheet(); toast('تم الفتح على الجهاز');
-  } catch (e) { fail(e); }
+    return true;
+  } catch (e) { fail(e); return false; }
 }
 
 // Run a saved file through the device app's RPC mode (the same flow the official mobile app uses).
@@ -358,16 +382,42 @@ const APPS = [
   ['📡', 'Sub-GHz'], ['🏷', '125 kHz RFID'], ['💳', 'NFC'], ['📺', 'Infrared'],
   ['🔌', 'GPIO'], ['🔑', 'iButton'], ['⌨', 'Bad USB'], ['🔐', 'U2F'],
 ];
-const DIRS = [['📺', 'ريموتات IR', '/ext/infrared'], ['📡', 'Sub-GHz', '/ext/subghz'], ['💳', 'NFC', '/ext/nfc'],
-  ['🏷', 'RFID', '/ext/lfrfid'], ['🔑', 'iButton', '/ext/ibutton'], ['⌨', 'Bad USB', '/ext/badusb'], ['🧩', 'التطبيقات (FAP)', '/ext/apps']];
 function renderApps() {
   $('#appGrid').replaceChildren(...APPS.map(([i, n]) => el('button', { onclick: async () => {
-    await openIn(n, '');
-    $('nav.bottom button[data-tab=screen]').click();
-    if (!streaming) $('#btnStream').click();
+    if (await openIn(n, '')) showTab('screen');
   } }, el('span', { textContent: i }), n)));
-  $('#quickDirs').replaceChildren(...DIRS.map(([i, n, p]) => el('button', { onclick: () => { cwd = p; $('nav.bottom button[data-tab=files]').click(); } }, el('span', { textContent: i }), n)));
 }
+
+// ---------- WiFi devboard (powered from GPIO pin 1, apps live in /ext/apps/GPIO)
+async function loadWifi() {
+  if (!fz) return;
+  try { setOtgUi(await fz.otg()); }
+  catch (e) { $('#btnOtg').disabled = true; $('#otgHint').textContent = 'إصدار جهازك لا يدعم هذا الزر. شغّلها من الجهاز: GPIO ← 5V on GPIO.'; }
+  const list = $('#wifiApps');
+  list.replaceChildren(el('li', { className: 'empty', textContent: 'جارٍ البحث…' }));
+  let apps = [];
+  try { apps = (await fz.list('/ext/apps/GPIO')).filter((f) => f.type === 0 && ext(f.name) === 'fap'); } catch (_) {}
+  list.replaceChildren();
+  if (!apps.length) list.append(el('li', { className: 'empty', textContent: 'لا توجد تطبيقات هنا. ثبّتها من تطبيق Flipper الرسمي: Apps ← GPIO.' }));
+  const forBoard = (n) => /wifi|esp|marauder|wlan|uart/i.test(n);
+  apps.sort((a, b) => forBoard(b.name) - forBoard(a.name) || a.name.localeCompare(b.name));
+  for (const f of apps) {
+    const path = '/ext/apps/GPIO/' + f.name;
+    const li = el('li', {}, el('span', { className: 'ic', textContent: '🧩' }),
+      el('span', { className: 'nm', textContent: f.name.replace(/\.fap$/, '').replace(/_/g, ' ') }));
+    if (forBoard(f.name)) li.append(el('span', { className: 'tag', textContent: 'للّوحة' }));
+    li.onclick = async () => { if (await openIn(path, '')) showTab('screen'); };
+    list.append(li);
+  }
+}
+function setOtgUi(on) {
+  const b = $('#btnOtg'); b.disabled = false;
+  b.setAttribute('aria-checked', String(on)); b.textContent = on ? 'تشغيل ✓' : 'إيقاف';
+}
+$('#btnOtg').onclick = async () => {
+  const on = $('#btnOtg').getAttribute('aria-checked') !== 'true';
+  try { await fz.setOtg(on); setOtgUi(on); toast(on ? 'تم تشغيل 5V للّوحة' : 'تم إطفاء 5V'); } catch (e) { fail(e); }
+};
 
 // ---------- device tab
 async function loadDevice() {
@@ -375,7 +425,6 @@ async function loadDevice() {
   try {
     const [info, power] = await Promise.all([fz.deviceInfo(), fz.powerInfo().catch(() => ({}))]);
     const sd = await fz.storageInfo('/ext').catch(() => null);
-    const pick = (...ks) => { for (const k of ks) if (info[k]) return info[k]; return '—'; };
     const fw = info['firmware.version'] || info.firmware_version || '—';
     const name = info['hardware.name'] || info.hardware_name;
     if (name) $('#devName').textContent = name;
@@ -383,18 +432,14 @@ async function loadDevice() {
     $('#battery').textContent = charge ? `🔋 ${charge}%` : '';
     const card = (label, val) => el('div', { className: 'card' }, el('small', { textContent: label }), el('b', { textContent: val }));
     $('#cards').replaceChildren(
-      card('البطارية', charge ? charge + '%' : '—'),
-      card('الإصدار', fw),
-      card('الاسم', name || '—'),
-      card('بطاقة SD', sd ? `${fmtSize(sd.free)} متبقٍ` : 'غير موجودة'),
-      card('الفرع', pick('firmware.branch.name', 'firmware_branch')),
-      card('المنطقة', pick('hardware.region.provisioned', 'hardware.region', 'hardware_region')),
+      card('🔋 البطارية', charge ? charge + '%' : '—'),
+      card('💾 المساحة', sd ? fmtSize(sd.free) : 'لا بطاقة'),
+      card('⚙ الإصدار', fw.split(' ')[0]),
     );
     const t = $('#infoTable'); t.replaceChildren();
     for (const [k, v] of Object.entries({ ...info, ...power })) t.append(el('tr', {}, el('td', { textContent: k }), el('td', { textContent: v })));
   } finally { busy = false; }
 }
-$('#btnInfoRefresh').onclick = () => loadDevice().catch(fail);
 $('#btnAlert').onclick = () => fz.alert().then(() => toast('الجهاز يصدر صوتاً الآن')).catch(fail);
 $('#btnTime').onclick = () => fz.setDateTime(new Date()).then(() => toast('تمت مزامنة الوقت مع الجوال ✓')).catch(fail);
 $('#btnUnlock').onclick = () => fz.unlock().then(() => toast('تم فتح قفل الشاشة')).catch(fail);
